@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="th" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>fxwebapp</title>
+    <style>
+        body { font-family: "Segoe UI", Tahoma, sans-serif; padding: 32px; }
+        input { padding: 8px; width: 320px; font-size: 16px; }
+        button { padding: 8px 16px; font-size: 16px; cursor: pointer; }
+        #status { margin-top: 16px; color: #555; }
+        #reply { margin-top: 8px; color: #0a6; }
+        button:disabled { cursor: wait; opacity: .6; }
+
+        /* Loading overlay */
+        #loading {
+            display: none; position: fixed; inset: 0;
+            background: rgba(255, 255, 255, .7);
+            align-items: center; justify-content: center; flex-direction: column;
+        }
+        #loading.show { display: flex; }
+        .spinner {
+            width: 48px; height: 48px;
+            border: 5px solid #ddd; border-top-color: #1976d2; border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #loading p { margin-top: 12px; color: #333; }
+    </style>
+</head>
+<body>
+<h2>fxwebapp &rarr; fxapp</h2>
+
+<input type="text" id="message" th:value="${defaultMessage}">
+<button type="button" id="sendBtn">ส่งไปยัง fx</button>
+
+<div id="status">กำลังตรวจสอบ fxBridge...</div>
+<div id="reply"></div>
+
+<div id="loading">
+    <div class="spinner"></div>
+    <p>กำลังรอ fxapp ประมวลผล...</p>
+</div>
+
+<script>
+    // fxapp injects window.fxBridge after the page has loaded.
+    function updateStatus() {
+        document.getElementById('status').textContent = window.fxBridge
+            ? 'เชื่อมต่อกับ fxapp แล้ว (window.fxBridge พร้อมใช้งาน)'
+            : 'ไม่ได้เปิดใน fxapp (ไม่พบ window.fxBridge) - จะใช้ alert ของเบราว์เซอร์แทน';
+    }
+
+    // Called by fxapp right after it injects the bridge.
+    window.onFxBridgeReady = updateStatus;
+    window.addEventListener('load', updateStatus);
+
+    // Wrap the callback-style Java method FxBridge.showMessage(String, JSObject) in a Promise.
+    function sendToFx(text) {
+        return new Promise(function (resolve, reject) {
+            window.fxBridge.showMessage(text, function (reply, error) {
+                if (error) { reject(new Error(error)); } else { resolve(reply); }
+            });
+        });
+    }
+
+    function setLoading(on) {
+        document.getElementById('loading').classList.toggle('show', on);
+        document.getElementById('sendBtn').disabled = on;
+    }
+
+    document.getElementById('sendBtn').addEventListener('click', function () {
+        var text = document.getElementById('message').value;
+        var replyEl = document.getElementById('reply');
+        if (!window.fxBridge) {
+            alert(text);
+            return;
+        }
+        replyEl.textContent = '';
+        setLoading(true);
+        sendToFx(text)
+            .then(function (reply) { replyEl.textContent = reply; })
+            .catch(function (err) { replyEl.textContent = 'ผิดพลาด: ' + err.message; })
+            .finally(function () { setLoading(false); });
+    });
+</script>
+</body>
+</html>
