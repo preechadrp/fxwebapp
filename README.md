@@ -33,6 +33,19 @@ mvn package
 java -jar target/fxwebapp-1.0.0-SNAPSHOT.jar
 ```
 
+### Deploy บน server
+
+1. build jar แล้วคัดลอก `target/fxwebapp-1.0.0-SNAPSHOT.jar` ไปไว้ที่ server ที่มี Java 21 ขึ้นไป
+2. รัน `java -jar fxwebapp-1.0.0-SNAPSHOT.jar` ค่าเริ่มต้นรับการเชื่อมต่อจากทุก network interface ที่พอร์ต 8080
+3. เปิด firewall ของ server ให้เข้าพอร์ต 8080 ได้ เช่นใน Windows (รัน PowerShell แบบ Administrator):
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "fxwebapp 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow
+   ```
+
+4. ตั้ง `web.url` ใน `fxapp.properties` ที่เครื่อง user ให้ชี้มาที่ server นี้ เช่น `web.url=http://192.168.1.10:8080/`
+   (ดู [คู่มือ deploy ของ fxapp](https://github.com/preechadrp/fxapp#คู่มือ-deploy-ให้-user))
+
 ### ใช้งานร่วมกับ fxapp
 
 1. รัน fxwebapp ตามขั้นตอนด้านบน
