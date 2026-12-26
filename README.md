@@ -1,0 +1,78 @@
+# fxwebapp
+
+เว็บแอป Spring Boot 4 + Thymeleaf (Java 21) ที่เปิดอยู่ใน `WebView` ของ [fxapp](https://github.com/preechadrp/fxapp)
+และเรียก method ของ Java ใน fxapp ผ่าน JavaScript (`window.fxBridge`)
+
+หน้าจอมีช่องกรอกข้อความ (ค่าเริ่มต้น `hello fxapp`) และปุ่ม **ส่งไปยัง fx**
+เมื่อกดปุ่ม หน้าเว็บจะแสดงตัวหมุนระหว่างรอ fxapp ทำงาน แล้ว fxapp จะแสดง popup ข้อความที่กรอก
+
+## สิ่งที่ต้องมี
+
+| เครื่องมือ | เวอร์ชัน |
+|---|---|
+| JDK | 21 |
+| Maven | 3.9 ขึ้นไป |
+
+## วิธีรัน
+
+```powershell
+cd fxwebapp
+mvn spring-boot:run
+```
+
+เว็บจะรันที่ `http://localhost:8080/`
+
+หรือ build เป็นไฟล์ jar แล้วรัน:
+
+```powershell
+mvn package
+java -jar target/fxwebapp-1.0.0-SNAPSHOT.jar
+```
+
+### ใช้งานร่วมกับ fxapp
+
+1. รัน fxwebapp ตามขั้นตอนด้านบน
+2. เปิด terminal อีกอัน แล้วรัน fxapp (ดูรายละเอียดใน [README ของ fxapp](https://github.com/preechadrp/fxapp))
+
+   ```powershell
+   cd fxapp
+   mvn compile exec:exec
+   ```
+
+3. ในหน้าต่างของ fxapp กดปุ่ม **ส่งไปยัง fx**
+
+ถ้าเปิด `http://localhost:8080/` ในเบราว์เซอร์ปกติ หน้าเว็บจะไม่พบ `window.fxBridge`
+และจะแสดงข้อความด้วย `alert()` ของเบราว์เซอร์แทน ใช้ทดสอบหน้าเว็บโดยไม่ต้องเปิด fxapp ได้
+
+### เปลี่ยนพอร์ต
+
+แก้ `server.port` ใน `src/main/resources/application.properties` หรือส่งค่าตอนรัน:
+
+```powershell
+mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=9090"
+```
+
+ถ้าเปลี่ยนพอร์ต ต้องบอก fxapp ด้วย: `mvn compile exec:exec "-Dweb.url=http://localhost:9090/"`
+
+## โครงสร้างโค้ด
+
+| ไฟล์ | หน้าที่ |
+|---|---|
+| `src/main/java/com/example/fxwebapp/FxwebappApplication.java` | จุดเริ่มต้นของ Spring Boot |
+| `src/main/java/com/example/fxwebapp/HomeController.java` | หน้า `/` ส่งค่าเริ่มต้น `hello fxapp` ไปให้ template |
+| `src/main/resources/templates/index.html` | หน้าจอ ตัวหมุน และ JavaScript ที่เรียก `window.fxBridge` |
+| `src/main/resources/application.properties` | พอร์ต 8080 และปิด cache ของ Thymeleaf |
+
+JavaScript ห่อ callback ของ Java ไว้ใน `Promise`:
+
+```javascript
+function sendToFx(text) {
+    return new Promise(function (resolve, reject) {
+        window.fxBridge.showMessage(text, function (reply, error) {
+            if (error) { reject(new Error(error)); } else { resolve(reply); }
+        });
+    });
+}
+```
+
+หมายเหตุ: Spring Boot 4 ใช้ `spring-boot-starter-webmvc` ซึ่งเป็นชื่อใหม่ของ `spring-boot-starter-web`
