@@ -25,6 +25,15 @@
         }
         @keyframes spin { to { transform: rotate(360deg); } }
         #loading p { margin-top: 12px; color: #333; }
+
+        /* Messages pushed from fxapp */
+        #fxMessages { list-style: none; padding: 0; margin: 8px 0 0; max-width: 560px; }
+        #fxMessages li {
+            padding: 8px 12px; margin-bottom: 6px;
+            background: #e3f2fd; border-left: 4px solid #1976d2; border-radius: 4px;
+        }
+        #fxMessages time { color: #666; font-size: 12px; margin-right: 8px; }
+        #fxEmpty { color: #999; }
     </style>
 </head>
 <body>
@@ -35,6 +44,10 @@
 
 <div id="status">กำลังตรวจสอบ fxBridge...</div>
 <div id="reply"></div>
+
+<h3>fxapp &rarr; fxwebapp</h3>
+<div id="fxEmpty">ยังไม่มีข้อความจาก fxapp (พิมพ์ในแถบด้านบนของหน้าต่าง fxapp แล้วกด "ส่งไปยังเว็บ")</div>
+<ul id="fxMessages"></ul>
 
 <div id="loading">
     <div class="spinner"></div>
@@ -81,6 +94,19 @@
             .catch(function (err) { replyEl.textContent = 'ผิดพลาด: ' + err.message; })
             .finally(function () { setLoading(false); });
     });
+
+    // Called by fxapp (Java -> JavaScript): window.receiveFromFx("...")
+    window.receiveFromFx = function (text) {
+        var li = document.createElement('li');
+        var time = document.createElement('time');
+        time.textContent = new Date().toLocaleTimeString('th-TH');
+        li.appendChild(time);
+        // textContent (not innerHTML) so the text is shown as-is and never run as HTML
+        li.appendChild(document.createTextNode(text));
+        var list = document.getElementById('fxMessages');
+        list.insertBefore(li, list.firstChild);   // newest on top
+        document.getElementById('fxEmpty').style.display = 'none';
+    };
 </script>
 </body>
 </html>

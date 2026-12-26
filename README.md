@@ -3,8 +3,12 @@
 เว็บแอป Spring Boot 4 + Thymeleaf (Java 21) ที่เปิดอยู่ใน `WebView` ของ [fxapp](https://github.com/preechadrp/fxapp)
 และเรียก method ของ Java ใน fxapp ผ่าน JavaScript (`window.fxBridge`)
 
-หน้าจอมีช่องกรอกข้อความ (ค่าเริ่มต้น `hello fxapp`) และปุ่ม **ส่งไปยัง fx**
-เมื่อกดปุ่ม หน้าเว็บจะแสดงตัวหมุนระหว่างรอ fxapp ทำงาน แล้ว fxapp จะแสดง popup ข้อความที่กรอก
+สื่อสารได้ 2 ทิศทาง:
+
+- **หน้าเว็บ → fxapp:** กรอกข้อความ (ค่าเริ่มต้น `hello fxapp`) แล้วกดปุ่ม **ส่งไปยัง fx**
+  หน้าเว็บจะแสดงตัวหมุนระหว่างรอ fxapp ทำงาน แล้ว fxapp จะแสดง popup ข้อความที่กรอก
+- **fxapp → หน้าเว็บ:** ข้อความที่ส่งจากแถบด้านบนของหน้าต่าง fxapp จะแสดงในส่วน
+  "fxapp → fxwebapp" พร้อมเวลา โดยข้อความใหม่อยู่บนสุด
 
 ## สิ่งที่ต้องมี
 
@@ -39,7 +43,9 @@ java -jar target/fxwebapp-1.0.0-SNAPSHOT.jar
    mvn compile exec:exec
    ```
 
-3. ในหน้าต่างของ fxapp กดปุ่ม **ส่งไปยัง fx**
+3. ในหน้าต่างของ fxapp
+   - กดปุ่ม **ส่งไปยัง fx** ในหน้าเว็บ เพื่อส่งข้อความไป fxapp
+   - พิมพ์ในช่อง **ข้อความถึงเว็บ** ด้านบนของหน้าต่าง แล้วกด **ส่งไปยังเว็บ** เพื่อส่งข้อความมาแสดงในหน้าเว็บ
 
 ถ้าเปิด `http://localhost:8080/` ในเบราว์เซอร์ปกติ หน้าเว็บจะไม่พบ `window.fxBridge`
 และจะแสดงข้อความด้วย `alert()` ของเบราว์เซอร์แทน ใช้ทดสอบหน้าเว็บโดยไม่ต้องเปิด fxapp ได้
@@ -60,7 +66,7 @@ mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=9090"
 |---|---|
 | `src/main/java/com/example/fxwebapp/FxwebappApplication.java` | จุดเริ่มต้นของ Spring Boot |
 | `src/main/java/com/example/fxwebapp/HomeController.java` | หน้า `/` ส่งค่าเริ่มต้น `hello fxapp` ไปให้ template |
-| `src/main/resources/templates/index.html` | หน้าจอ ตัวหมุน และ JavaScript ที่เรียก `window.fxBridge` |
+| `src/main/resources/templates/index.html` | หน้าจอ ตัวหมุน JavaScript ที่เรียก `window.fxBridge` และฟังก์ชัน `window.receiveFromFx` ที่ fxapp เรียก |
 | `src/main/resources/application.properties` | พอร์ต 8080 และปิด cache ของ Thymeleaf |
 
 JavaScript ห่อ callback ของ Java ไว้ใน `Promise`:
@@ -73,6 +79,15 @@ function sendToFx(text) {
         });
     });
 }
+```
+
+ฟังก์ชันที่ fxapp เรียกเมื่อส่งข้อความมา (fxapp ใช้ `window.call("receiveFromFx", text)`):
+
+```javascript
+window.receiveFromFx = function (text) {
+    // ใส่ข้อความด้วย textContent (ไม่ใช่ innerHTML) ข้อความจึงแสดงตามที่ส่งมา
+    // และไม่ถูกตีความเป็น HTML หรือรันเป็นโค้ด
+};
 ```
 
 หมายเหตุ: Spring Boot 4 ใช้ `spring-boot-starter-webmvc` ซึ่งเป็นชื่อใหม่ของ `spring-boot-starter-web`
